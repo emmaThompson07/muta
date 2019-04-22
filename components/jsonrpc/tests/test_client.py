@@ -1,38 +1,33 @@
-import requests
+import pymuta
 
-print('ping: pong immediately')
-r = requests.post('http://127.0.0.1:8080/', json={
-    'jsonrpc': '2.0',
-    'method': 'ping',
-    'params': [],
-    'id': 1
-})
-print(r.json())
+user0 = pymuta.user0
+user1 = pymuta.user1
+user2 = pymuta.user2
+user3 = pymuta.user3
+
+client = pymuta.Client(pymuta.c_server)
+ensure_blank_chain = 0
+
+if ensure_blank_chain and client.get_balance(user1, '0x00') != 0x400000000000000000:
+    raise Exception('Ensure you are on a blank chain')
 
 
-print('ping: pong after 4 secs')
-r = requests.post('http://127.0.0.1:8080/', json={
-    'jsonrpc': '2.0',
-    'method': 'wait',
-    'params': [4],
-    'id': 1
-})
-print(r.json())
+def test_transfer_balance():
+    b_user0_0 = client.get_balance(user0)
+    b_user1_0 = client.get_balance(user1)
+    b_user2_0 = client.get_balance(user2)
 
-for i in range(10):
-    print(f'inc {i:>02}')
-    r = requests.post('http://127.0.0.1:8080/', json={
-        'jsonrpc': '2.0',
-        'method': 'inc',
-        'params': [],
-        'id': 1
-    })
+    tx = client.sign_tx(user1.private_key, user2.address, "", 10, 100000)
+    client.sync_raw_transaction(tx)
 
-print(f'get')
-r = requests.post('http://127.0.0.1:8080/', json={
-    'jsonrpc': '2.0',
-    'method': 'get',
-    'params': [],
-    'id': 1
-})
-print(r.json())
+    b_user0_1 = client.get_balance(user0)
+    b_user1_1 = client.get_balance(user1)
+    b_user2_1 = client.get_balance(user2)
+
+    assert b_user0_1 == b_user0_0 + 21000
+    assert b_user1_1 == b_user1_0 - 21000 - 10
+    assert b_user2_1 == b_user2_0 + 10
+
+
+if __name__ == '__main__':
+    test_transfer_balance()
