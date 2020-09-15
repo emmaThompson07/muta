@@ -6,7 +6,6 @@ use asset::{AssetService, ASSET_SERVICE_NAME};
 use authorization::{AuthorizationService, AUTHORIZATION_SERVICE_NAME};
 use metadata::{MetadataService, METADATA_SERVICE_NAME};
 use multi_signature::{MultiSignatureService, MULTI_SIG_SERVICE_NAME};
-use muta::MutaBuilder;
 use util::{UtilService, UTIL_SERVICE_NAME};
 
 struct DefaultServiceMapping;
@@ -34,7 +33,7 @@ impl ServiceMapping for DefaultServiceMapping {
                 return Err(MappingError::NotFoundService {
                     service: name.to_owned(),
                 }
-                .into())
+                .into());
             }
         };
 
@@ -52,24 +51,8 @@ impl ServiceMapping for DefaultServiceMapping {
     }
 }
 
-fn main() {
-    let config_path =
-        std::env::var("CONFIG").unwrap_or_else(|_| "devtools/chain/config.toml".to_owned());
-    let genesis_path =
-        std::env::var("GENESIS").unwrap_or_else(|_| "devtools/chain/genesis.toml".to_owned());
-
-    let builder = MutaBuilder::new();
-
-    // set configs
-    let builder = builder
-        .config_path(&config_path)
-        .genesis_path(&genesis_path);
-
-    // set service-mapping
-    let builer = builder.service_mapping(DefaultServiceMapping {});
-
-    let muta = builer.build().expect("build");
-    muta.run().expect("run");
+pub fn main() {
+    muta::run(DefaultServiceMapping, None)
 }
 
 #[derive(Debug, Display, From)]
@@ -77,6 +60,7 @@ pub enum MappingError {
     #[display(fmt = "service {:?} was not found", service)]
     NotFoundService { service: String },
 }
+
 impl std::error::Error for MappingError {}
 
 impl From<MappingError> for ProtocolError {
